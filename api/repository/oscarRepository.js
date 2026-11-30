@@ -5,22 +5,23 @@ async function buscarLogin(nome) {
   return stmt.get(nome) || null;
 }
 
-async function buscarVotoPorUsuario(nome) {
-  const stmt = db.prepare('SELECT nome, id_filme, id_diretor FROM voto WHERE nome = ?');
-  return stmt.get(nome) || null;
+async function buscarVotoPorUsuarioETipo(nome, tipo) {
+  const stmt = db.prepare(
+    'SELECT nome, tipo, id_escolhido FROM voto WHERE nome = ? AND tipo = ?'
+  );
+  return stmt.get(nome, tipo) || null;
 }
 
-async function criarVoto({ nome, idFilme, idDiretor }) {
-
+async function criarVoto({ nome, tipo, idEscolhido }) {
   const stmt = db.prepare(
-    'INSERT INTO voto (nome, id_filme, id_diretor) VALUES (?, ?, ?)'
+    'INSERT INTO voto (nome, tipo, id_escolhido) VALUES (?, ?, ?)'
   );
-  stmt.run(nome, idFilme, idDiretor);
-  return buscarVotoPorUsuario(nome);
+  stmt.run(nome, tipo, idEscolhido);
+  return buscarVotoPorUsuarioETipo(nome, tipo);
 }
 
 module.exports = {
   buscarLogin,
-  buscarVotoPorUsuario,
+  buscarVotoPorUsuarioETipo,
   criarVoto,
 };
