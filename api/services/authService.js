@@ -25,7 +25,6 @@ async function logar(nomeEnviado, senhaEnviada) {
   await repo.salvarToken(user.nome, token);
 
   return {
-    sucesso: true,
     usuario: user.nome,
     token,
   };
