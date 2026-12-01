@@ -1,23 +1,48 @@
-const jwt = require('jsonwebtoken');
-const { buscarLogin } = require('../repositories/oscarRepository');
+const crypto = require('node:crypto');
+const repo = require('../repository/oscarRepository');
 
-const SECRET = process.env.JWT_SECRET || 'segredo';
+async function gerarTokenUnico() {
+  for (let i = 0; i < 101; i++) {
+    const candidato = crypto.randomInt(0, 101);
+    const existente = await repo.buscarPorToken(candidato);
+    if (!existente) return candidato;
+  }
+  const err = new Error('Sem tokens disponíveis');
+  err.status = 503;
+  throw err;
+}
 
-async function logar(nome, senha) {
-  const usuario = await buscarLogin(nome);
+async function logar(nomeEnviado, senhaEnviada) {
+  const user = await repo.buscarUsuario(String(nomeEnviado || '').trim().toUpperCase());
 
-  if (!usuario || usuario.senha !== senha) {
-    const err = new Error('Usuário ou senha inválidos');
+  if (!user || user.senha !== String(senhaEnviada || '')) {
+    const err = new Error('Login ou senha inválidos');
     err.status = 401;
     throw err;
   }
 
-  const token = jwt.sign({ nome: usuario.nome }, SECRET, { expiresIn: '1h' });
-  return { token, usuario: usuario.nome };
+  const token = await gerarTokenUnico();
+  await repo.salvarToken(user.nome, token);
+
+  return {
+    sucesso: true,
+    usuario: user.nome,
+    token,
+  };
 }
 
-function verificarToken(token) {
-  return jwt.verify(token, SECRET);
+async function validarToken(token) {
+  const num = Number(token);
+  const user = Number.isInteger(num) && num >= 0 && num <= 100
+    ? await repo.buscarPorToken(num)
+    : null;
+
+  if (!user) {
+    const err = new Error('Token inválido');
+    err.status = 401;
+    throw err;
+  }
+  return user;
 }
 
-module.exports = { logar, verificarToken };
+module.exports = { logar, validarToken };

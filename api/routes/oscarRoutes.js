@@ -1,5 +1,5 @@
 const express = require('express');
-const { validarLogin } = require('../middlewares/middlewareAuth');
+const { validarLogin } = require('../middleware/middlewareAuth');
 const { votar } = require('../controllers/oscarController');
 
 const router = express.Router();

@@ -1,35 +1,49 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+const sqlite3 = require('sqlite3').verbose();
 
-const dataDir = path.resolve(process.cwd(), 'data');
-fs.mkdirSync(dataDir, { recursive: true });
+fs.mkdirSync('data', { recursive: true });
+const dbPath = path.join('data', 'linx.sqlite');
 
-const dbPath = path.join(dataDir, 'linx.sqlite');
-const db = new DatabaseSync(dbPath);
+const db = new sqlite3.Database(dbPath);
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS login (
-    nome TEXT PRIMARY KEY,
-    senha TEXT NOT NULL
-  );
+db.serialize(() => {
+  db.run('PRAGMA foreign_keys = ON');
 
-  CREATE TABLE IF NOT EXISTS voto (
+  db.run(`
+    CREATE TABLE IF NOT EXISTS usuario (
+      nome TEXT PRIMARY KEY NOT NULL,
+      senha TEXT NOT NULL,
+      token INTEGER UNIQUE
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS voto (
     nome TEXT NOT NULL,
+    id_recurso TEXT NOT NULL,
     tipo TEXT NOT NULL CHECK (tipo IN ('filme', 'diretor')),
-    id_escolhido TEXT NOT NULL,
-    PRIMARY KEY (nome, tipo)
-  );
-`);
+    PRIMARY KEY (nome, tipo),
+    FOREIGN KEY (nome) REFERENCES usuario(nome)
+  )
+  `);
 
-const countRow = db.prepare('SELECT COUNT(*) AS total FROM login').get();
-if (countRow.total === 0) {
-  const insert = db.prepare('INSERT INTO login (nome, senha) VALUES (?, ?)');
-  insert.run('LARA', 'tads');
-  insert.run('JOAO', 'tads1');
-  insert.run('TECA', 'tads2');
-  insert.run('RODRIGO', 'tads3');
-  insert.run('PEDRO', 'tads4');
-}
+  db.get('SELECT COUNT(*) AS total FROM usuario', (err, row) => {
+    if (err || !row || row.total > 0) return;
+
+    const insUser = db.prepare('INSERT INTO usuario (nome, senha, token) VALUES (?, ?, ?)');
+    insUser.run('LARA', 'tads', 17);
+    insUser.run('JOAO', 'tads1', null);
+    insUser.run('TECA', 'tads2', null);
+    insUser.run('RODRIGO', 'tads3', null);
+    insUser.run('PEDRO', 'tads4', null);
+    insUser.finalize();
+
+    db.run(
+      'INSERT OR IGNORE INTO voto (nome, id_recurso, tipo) VALUES (?, ?, ?)',
+      ['LARA', '1', 'diretor']
+    );
+  });
+});
 
 module.exports = db;

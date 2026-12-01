@@ -1,4 +1,3 @@
-require('dotenv').config();
 const express = require('express');
 const oscarRoutes = require('./routes/oscarRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -15,5 +14,5 @@ app.use((err, req, res, next) => {
   res.status(status).json({ erro: err.message || 'Erro interno' });
 });
 
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 3001;
 app.listen(port);

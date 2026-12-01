@@ -1,6 +1,6 @@
-const { verificarToken } = require('../services/authService');
+const { validarToken } = require('../services/authService');
 
-function validarLogin(req, res, next) {
+async function validarLogin(req, res, next) {
   const token = req.headers.token
 
   if (!token) {
@@ -8,7 +8,7 @@ function validarLogin(req, res, next) {
   }
 
   try {
-    req.usuario = verificarToken(token);
+    req.usuario = await validarToken(token);
     return next();
   } catch (err) {
     return res.status(401).json({ erro: 'Token inválido ou expirado' });
