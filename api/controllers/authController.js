@@ -10,4 +10,9 @@ async function logar(req, res, next) {
   }
 }
 
-module.exports = { logar };
+async function logout(req, res, next) {
+    const token = req.headers.token
+    const resultado = await authService.logout(token);
+}
+
+module.exports = { logar, logout };

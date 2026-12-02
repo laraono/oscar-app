@@ -36,6 +36,18 @@ const salvarToken = (nome, token) =>
     );
   });
 
+const removerToken = (token) =>
+  new Promise((resolve, reject) => {
+    db.run(
+      'UPDATE usuario SET token = NULL WHERE token = ?',
+      [token, nome],
+      function (err) {
+        if (err) return reject(err);
+        resolve({ changes: this.changes });
+      }
+    );
+  });
+
 const buscarVoto = (nome, tipo) =>
   new Promise((resolve, reject) => {
     db.get(

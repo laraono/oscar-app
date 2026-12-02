@@ -30,6 +30,14 @@ async function logar(nomeEnviado, senhaEnviada) {
   };
 }
 
+async function logout(token) {
+  if(token) {
+    await repo.removerToken(token);
+  }
+
+  return;
+}
+
 async function validarToken(token) {
   const num = Number(token);
   const user = Number.isInteger(num) && num >= 0 && num <= 100

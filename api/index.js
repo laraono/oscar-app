@@ -5,7 +5,7 @@ const authRoutes = require('./routes/authRoutes');
 const app = express();
 app.use(express.json());
 
-app.use('/logar', authRoutes);
+app.use('/auth', authRoutes);
 
 app.use('/votar', oscarRoutes);
 
