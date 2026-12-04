@@ -4,7 +4,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val LOCAL_URL = "http://localhost:3001/"
+    private const val LOCAL_URL = "https://likeness-daycare-viable.ngrok-free.dev/"
     private const val REMOTE_URL = "http://200.236.3.97/"
 
 

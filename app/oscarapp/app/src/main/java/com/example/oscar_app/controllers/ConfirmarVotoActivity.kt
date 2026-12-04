@@ -1,0 +1,114 @@
+package com.example.oscar_app.controllers
+
+import android.os.Bundle
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.oscar_app.R
+import com.example.oscar_app.data.RetrofitClient
+import com.example.oscar_app.models.VotoModel
+import com.example.oscar_app.services.TokenManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class ConfirmarVotoActivity : AppCompatActivity() {
+    private lateinit var tokenManager: TokenManager
+    private lateinit var tvDiretor: TextView
+    private lateinit var tvFilme: TextView
+    private lateinit var tvSucesso: TextView
+    private lateinit var tvFalha: TextView
+    private lateinit var btnConfirmar: Button
+    private lateinit var btnVoltar: Button
+
+    private var diretorId: String? = null
+    private var filmeId: String? = null
+    private var diretorNome: String? = null
+    private var filmeNome: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_confirmar_voto)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
+        tokenManager = TokenManager(this)
+        tvDiretor = findViewById(R.id.diretor)
+        tvFilme = findViewById(R.id.filme)
+        tvSucesso = findViewById(R.id.sucesso)
+        tvFalha = findViewById(R.id.falha)
+        btnConfirmar = findViewById(R.id.button3)
+        btnVoltar = findViewById(R.id.button4)
+
+        diretorId = tokenManager.lerDiretorId()
+        filmeId = tokenManager.lerFilmeId()
+        diretorNome = tokenManager.lerDiretorNome()
+        filmeNome = tokenManager.lerFilmeNome()
+
+        tvSucesso.text = ""
+        tvFalha.text = ""
+
+        tvDiretor.text = if (diretorNome != null) "Diretor: $diretorNome" else "Diretor ainda não votado"
+        tvFilme.text = if (filmeNome != null) "Filme: $filmeNome" else "Filme ainda não votado"
+
+        if (diretorId == null || filmeId == null) {
+            btnConfirmar.isEnabled = false
+        }
+
+        btnVoltar.setOnClickListener {
+            finish()
+        }
+
+        btnConfirmar.setOnClickListener {
+            confirmar()
+        }
+    }
+
+    private fun confirmar() {
+        val token = tokenManager.ler()
+        if (token.isNullOrBlank()) {
+            Toast.makeText(this, "Token não encontrado", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Confirmar Seleção")
+            .setMessage("Você deseja confirmar seu voto? Esta ação não pode ser desfeita.")
+            .setPositiveButton("Confirmar") { _, _ ->
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val response = RetrofitClient.voteApi.votar(
+                            token = token,
+                            votoModel = VotoModel(diretorId, filmeId)
+                        )
+                        withContext(Dispatchers.Main) {
+                            if (response.isSuccessful) {
+                                tvSucesso.text = "Voto confirmado com sucesso!"
+                                tvFalha.text = ""
+                            } else {
+                                tvFalha.text = "Erro ao confirmar voto: ${response.message()}"
+                                tvSucesso.text = ""
+                            }
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            tvFalha.text = "Erro ao confirmar voto: ${e.message}"
+                            tvSucesso.text = ""
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+}

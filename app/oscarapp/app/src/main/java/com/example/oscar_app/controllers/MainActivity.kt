@@ -1,13 +1,33 @@
 package com.example.oscar_app.controllers
 
+import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ProgressBar
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.oscar_app.R
+import com.example.oscar_app.data.RetrofitClient
+import com.example.oscar_app.models.LoginRequestModel
+import com.example.oscar_app.services.TokenManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var nomeUser: EditText
+    private lateinit var senha: EditText
+    private lateinit var progressBar: ProgressBar
+    private lateinit var entrar: Button
+    private lateinit var tokenManager: TokenManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -17,5 +37,73 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+        tokenManager = TokenManager(this)
+
+        nomeUser = findViewById(R.id.nomeUser)
+        senha = findViewById(R.id.senha)
+        progressBar = findViewById(R.id.progressBar3)
+        entrar = findViewById(R.id.entrar)
+
+        progressBar.visibility = View.GONE
+
+        if (!tokenManager.ler().isNullOrBlank()) {
+            startActivity(Intent(this, MenuActivity::class.java))
+            finish()
+        }
+
+        entrar.setOnClickListener {
+            login()
+        }
+    }
+
+    private fun login() {
+        val userText = nomeUser.text.toString()
+        val passText = senha.text.toString()
+
+        if (userText.isBlank() || passText.isBlank()) {
+            showError("Campos obrigatórios")
+            return
+        }
+
+        val loginModel = LoginRequestModel(userText, passText)
+
+        showLoading()
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.voteApi.login(loginModel)
+                val token = response.body()?.token
+
+                if (response.isSuccessful && token != null) {
+                    withContext(Dispatchers.Main) {
+                        hideLoading()
+                        tokenManager.salvar(token.toString())
+                        startActivity(Intent(this@MainActivity, MenuActivity::class.java))
+                        finish()
+                    }
+                } else {
+                    throw RuntimeException(response.message())
+                }
+            } catch (err: Exception) {
+                Log.e("LOGIN", "Erro na requisição", err)
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    showError(err.message ?: "Erro ao realizar login")
+                }
+            }
+        }
+    }
+
+    private fun showLoading() {
+        progressBar.visibility = View.VISIBLE
+        entrar.isEnabled = false
+    }
+
+    private fun hideLoading() {
+        progressBar.visibility = View.GONE
+        entrar.isEnabled = true
+    }
+
+    private fun showError(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }

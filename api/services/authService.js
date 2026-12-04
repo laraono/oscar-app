@@ -52,4 +52,4 @@ async function validarToken(token) {
   return user;
 }
 
-module.exports = { logar, validarToken };
+module.exports = { logar, logout, validarToken };

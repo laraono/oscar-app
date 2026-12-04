@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">oscar-app</string>
+    <string name="imagem_nao_disponivel">Imagem Não Disponível</string>
 </resources>

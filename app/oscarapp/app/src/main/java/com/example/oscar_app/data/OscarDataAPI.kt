@@ -15,7 +15,4 @@ interface OscarDataAPI {
     @GET("diretor.json")
     suspend fun getDiretores(): Response<List<Diretor>>
 
-    @GET("/{endereco}")
-    suspend fun getFoto(@Path("endereco") endereco: String): Response<ResponseBody>
-
 }

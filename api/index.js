@@ -14,5 +14,7 @@ app.use((err, req, res, next) => {
   res.status(status).json({ erro: err.message || 'Erro interno' });
 });
 
-const port = process.env.PORT || 3001;
-app.listen(port);
+const port = 3001;
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Server running on http://0.0.0.0:${port}`);
+});
