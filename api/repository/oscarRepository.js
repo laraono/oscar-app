@@ -40,7 +40,7 @@ const removerToken = (token) =>
   new Promise((resolve, reject) => {
     db.run(
       'UPDATE usuario SET token = NULL WHERE token = ?',
-      [token, nome],
+      [token],
       function (err) {
         if (err) return reject(err);
         resolve({ changes: this.changes });
@@ -48,11 +48,11 @@ const removerToken = (token) =>
     );
   });
 
-const buscarVoto = (nome, tipo) =>
+const buscarVoto = (nome) =>
   new Promise((resolve, reject) => {
     db.get(
-      'SELECT nome, id_recurso, tipo FROM voto WHERE nome = ? AND tipo = ?',
-      [nome, tipo],
+      'SELECT nome, diretor, filme FROM voto WHERE nome = ?',
+      [nome],
       (err, row) => {
         if (err) return reject(err);
         resolve(row || null);
@@ -60,15 +60,15 @@ const buscarVoto = (nome, tipo) =>
     );
   });
 
-const criarVoto = (nome, id, tipo) =>
+const criarVoto = (nome, diretor, filme) =>
   new Promise((resolve, reject) => {
     db.run(
-      'INSERT INTO voto (nome, id_recurso, tipo) VALUES (?, ?, ?)',
-      [nome, id, tipo],
+      'INSERT INTO voto (nome, diretor, filme) VALUES (?, ?, ?)',
+      [nome, diretor, filme],
       async function (err) {
         if (err) return reject(err);
         try {
-          const voto = await buscarVoto(nome, tipo);
+          const voto = await buscarVoto(nome);
           resolve(voto);
         } catch (buscaErr) {
           reject(buscaErr);
@@ -83,4 +83,5 @@ module.exports = {
   salvarToken,
   buscarVoto,
   criarVoto,
+  removerToken
 };

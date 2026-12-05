@@ -31,7 +31,7 @@ async function logar(nomeEnviado, senhaEnviada) {
 }
 
 async function logout(token) {
-  if(token) {
+  if(token != null) {
     await repo.removerToken(token);
   }
 

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
@@ -66,6 +67,12 @@ class DiretorActivity : AppCompatActivity() {
             finish()
         }
 
+        if(tokenManager.lerJaVotou().equals("sim")){
+            btnConfirmar.isEnabled = false
+            findViewById<TextView>(R.id.avisoVotou).visibility = View.VISIBLE
+            diretorAdapter.bloquear(tokenManager.lerDiretorId())
+        }
+
         btnConfirmar.setOnClickListener {
             confirmarEVotar()
         }
@@ -101,6 +108,10 @@ class DiretorActivity : AppCompatActivity() {
     }
 
     private fun confirmarEVotar() {
+        if(tokenManager.lerJaVotou().equals("sim")){
+        Toast.makeText(this, "Você já concluiu o processo de votação.", Toast.LENGTH_SHORT).show()
+        return}
+
         if (selectedDiretorId.isNullOrBlank() || selectedDiretorName.isNullOrBlank()) {
             Toast.makeText(this, "Escolha um diretor", Toast.LENGTH_SHORT).show()
             return

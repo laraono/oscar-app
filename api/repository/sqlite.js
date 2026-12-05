@@ -21,9 +21,9 @@ db.serialize(() => {
   db.run(`
     CREATE TABLE IF NOT EXISTS voto (
     nome TEXT NOT NULL,
-    id_recurso TEXT NOT NULL,
-    tipo TEXT NOT NULL CHECK (tipo IN ('filme', 'diretor')),
-    PRIMARY KEY (nome, tipo),
+    diretor TEXT NOT NULL,
+    filme TEXT NOT NULL,
+    PRIMARY KEY (nome),
     FOREIGN KEY (nome) REFERENCES usuario(nome)
   )
   `);
@@ -40,8 +40,8 @@ db.serialize(() => {
     insUser.finalize();
 
     db.run(
-      'INSERT OR IGNORE INTO voto (nome, id_recurso, tipo) VALUES (?, ?, ?)',
-      ['LARA', '1', 'diretor']
+      'INSERT OR IGNORE INTO voto (nome, diretor, filme) VALUES (?, ?, ?)',
+      ['LARA', '1', '1']
     );
   });
 });

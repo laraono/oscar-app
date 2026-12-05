@@ -57,6 +57,7 @@ class MenuActivity : AppCompatActivity() {
 
                 withContext(Dispatchers.Main) {
                     tokenManager.limpar()
+                    tokenManager.limparVotos()
                     startActivity(Intent(this@MenuActivity, MainActivity::class.java))
                     finish()
                 }
@@ -64,6 +65,7 @@ class MenuActivity : AppCompatActivity() {
                 Log.e("LOGOUT", "Erro no logout", err)
                 withContext(Dispatchers.Main) {
                     tokenManager.limpar()
+                    tokenManager.limparVotos()
                     startActivity(Intent(this@MenuActivity, MainActivity::class.java))
                     finish()
                 }

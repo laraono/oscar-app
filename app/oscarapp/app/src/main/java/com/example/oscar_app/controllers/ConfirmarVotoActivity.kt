@@ -17,6 +17,7 @@ import com.example.oscar_app.services.TokenManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 class ConfirmarVotoActivity : AppCompatActivity() {
     private lateinit var tokenManager: TokenManager
@@ -65,6 +66,11 @@ class ConfirmarVotoActivity : AppCompatActivity() {
             btnConfirmar.isEnabled = false
         }
 
+        if (tokenManager.lerJaVotou().equals("sim")) {
+            btnConfirmar.isEnabled = false
+            tvFalha.text = "Você já concluiu o processo de votação."
+        }
+
         btnVoltar.setOnClickListener {
             finish()
         }
@@ -78,6 +84,11 @@ class ConfirmarVotoActivity : AppCompatActivity() {
         val token = tokenManager.ler()
         if (token.isNullOrBlank()) {
             Toast.makeText(this, "Token não encontrado", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (diretorId == null || filmeId == null) {
+            Toast.makeText(this, "Falha na leitura dos IDs", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -95,9 +106,11 @@ class ConfirmarVotoActivity : AppCompatActivity() {
                             if (response.isSuccessful) {
                                 tvSucesso.text = "Voto confirmado com sucesso!"
                                 tvFalha.text = ""
+                                tokenManager.jaVotou()
                             } else {
-                                tvFalha.text = "Erro ao confirmar voto: ${response.message()}"
-                                tvSucesso.text = ""
+                                val errorBodyText = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
+                                val error = JSONObject(errorBodyText).optString("erro")
+                                throw RuntimeException(error)
                             }
                         }
                     } catch (e: Exception) {

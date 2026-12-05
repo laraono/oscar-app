@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">oscar-app</string>
     <string name="imagem_nao_disponivel">Imagem Não Disponível</string>
+    <string name="aviso_ja_votou">Você já concluiu o processo de votação. Não é possível alterar o voto.</string>
 </resources>

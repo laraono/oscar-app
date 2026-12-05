@@ -12,6 +12,7 @@ async function logar(req, res, next) {
 
 async function logout(req, res, next) {
     const token = req.headers.token
+    authService.logout(token)
     return res.status(200).json({ message: 'Logout efetuado com sucesso' });
 }
 

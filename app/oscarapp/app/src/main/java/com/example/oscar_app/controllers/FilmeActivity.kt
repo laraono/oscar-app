@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +18,7 @@ import com.example.oscar_app.R
 import com.example.oscar_app.data.RetrofitClient
 import com.example.oscar_app.models.Filme
 import com.example.oscar_app.services.FilmeAdapter
+import com.example.oscar_app.services.TokenManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +58,12 @@ class FilmeActivity : AppCompatActivity() {
             startActivity(intent)
         }
         filmesRecyclerView.adapter = filmeAdapter
+
+        val tokenManager = TokenManager(this)
+        if (tokenManager.lerJaVotou().equals("sim")) {
+            findViewById<TextView>(R.id.avisoVotou).visibility = View.VISIBLE
+            filmeAdapter.bloquear(tokenManager.lerFilmeId())
+        }
 
         carregarFilmes()
 

@@ -90,12 +90,21 @@ class FilmeDetalhesActivity : AppCompatActivity() {
             finish()
         }
 
+        if(tokenManager.lerJaVotou().equals("sim")){
+            btnConfirm.isEnabled = false
+            findViewById<TextView>(R.id.avisoVotou).visibility = View.VISIBLE
+        }
+
         btnConfirm.setOnClickListener {
            confirmarEVotar(id, nome)
         }
     }
 
     private fun confirmarEVotar(filmeId: String, filmeNome: String) {
+
+        if(tokenManager.lerJaVotou().equals("sim")){
+            Toast.makeText(this, "Você já concluiu o processo de votação.", Toast.LENGTH_SHORT).show()
+            return}
 
         AlertDialog.Builder(this)
             .setTitle("Confirmar Seleção")

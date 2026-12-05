@@ -1,42 +1,40 @@
 const {
   buscarVoto,
-  criarVoto,
+  criarVoto
 } = require("../repository/oscarRepository");
 
 const URL_OSCAR = "http://200.236.3.97/";
-const TIPOS_VALIDOS = ["filme", "diretor"];
 
-async function votar({ nome, tipo, idEscolhido }) {
-  const tipoNormalizado = String(tipo || "").trim().toLowerCase();
-  const idNormalizado = String(idEscolhido ?? "").trim();
+async function votar({ nome, diretor, filme }) {
 
-  if (!nome || !TIPOS_VALIDOS.includes(tipoNormalizado) || !idNormalizado) {
+  if (!nome || !diretor || !filme) {
     const err = new Error("Dados do voto inválidos");
     err.status = 400;
     throw err;
   }
 
   try {
-    const jaVotou = await buscarVoto(nome, tipoNormalizado);
+    const jaVotou = await buscarVoto(nome);
     if (jaVotou) {
-      const err = new Error(`Usuário já votou na categoria ${tipoNormalizado}`);
+      const err = new Error(`Usuário já votou`);
       err.status = 409;
       throw err;
     }
 
-    const existe = await checarSeExistePorTipoEId(idNormalizado, tipoNormalizado);
+    const existeFilme = await checarSeExiste(filme, "filme");
+    const existeDiretor = await checarSeExiste(diretor, "diretor");
 
-    if (!existe) {
+
+    if (!existeFilme || !existeDiretor) {
       const err = new Error("Diretor/Filme não encontrado");
       err.status = 404;
       throw err;
     }
 
-
     const voto = await criarVoto(
       nome,
-      idNormalizado,
-      tipoNormalizado
+      diretor, 
+      filme
     );
 
     return {
@@ -57,20 +55,56 @@ async function votar({ nome, tipo, idEscolhido }) {
   }
 }
 
-async function checarSeExistePorTipoEId(idEscolhido, tipo) {
+async function consultarVoto(nome) {
+  if (!nome) {
+    const err = new Error("Usuário inválido");
+    err.status = 400;
+    throw err;
+  }
+
+  const voto = await buscarVoto(nome);
+  if (!voto) {
+    const err = new Error("Usuário ainda não votou");
+    err.status = 404;
+    throw err;
+  }
+
+  const [filmes, diretores] = await Promise.all([
+    buscarLista("filme"),
+    buscarLista("diretor"),
+  ]);
+
+  const filme = filmes.find((f) => String(f.id) === String(voto.filme));
+  const diretor = diretores.find((d) => String(d.id) === String(voto.diretor));
+
+  return {
+    nome: voto.nome,
+    filme: {
+      id: voto.filme,
+      nome: filme?.nome ?? null,
+    },
+    diretor: {
+      id: voto.diretor,
+      nome: diretor?.nome ?? null,
+    },
+  };
+}
+
+async function buscarLista(tipo) {
   const res = await fetch(`${URL_OSCAR}${tipo}.json`);
   if (!res.ok) {
-    const err = new Error(`Ocorreu um erro ao checar id do ${tipo}`);
+    const err = new Error(`Ocorreu um erro ao buscar ${tipo}`);
     err.status = 500;
     throw err;
   }
 
   const dados = await res.json();
-  if (!Array.isArray(dados)) {
-    return false;
-  }
+  return Array.isArray(dados) ? dados : [];
+}
 
+async function checarSeExiste(idEscolhido, tipo) {
+  const dados = await buscarLista(tipo);
   return dados.some((item) => String(item.id) === String(idEscolhido));
 }
 
-module.exports = { votar };
+module.exports = { votar, consultarVoto };

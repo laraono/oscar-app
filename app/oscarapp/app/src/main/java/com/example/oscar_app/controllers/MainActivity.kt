@@ -20,6 +20,7 @@ import com.example.oscar_app.services.TokenManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var nomeUser: EditText
@@ -71,17 +72,39 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val response = RetrofitClient.voteApi.login(loginModel)
-                val token = response.body()?.token
+                val token = response.body()?.token.toString()
 
                 if (response.isSuccessful && token != null) {
+                    // 200 = usuário já votou e 404 = ainda não
+                    val responseVoto = RetrofitClient.voteApi.getVotar(token)
+                    val voto = if (responseVoto.isSuccessful) responseVoto.body() else null
+
                     withContext(Dispatchers.Main) {
                         hideLoading()
-                        tokenManager.salvar(token.toString())
+                        tokenManager.salvar(token)
+
+                        val filme = voto?.filme
+                        val diretor = voto?.diretor
+                        if (filme?.id != null && diretor?.id != null) {
+                            tokenManager.salvarVotoFilme(filme.id, filme.nome)
+                            tokenManager.salvarVotoDiretor(diretor.id, diretor.nome)
+                            tokenManager.jaVotou()
+                        }
+
                         startActivity(Intent(this@MainActivity, MenuActivity::class.java))
                         finish()
                     }
                 } else {
-                    throw RuntimeException(response.message())
+                    val errorBodyText = response.errorBody()?.string()
+                    val message = try {
+                        if (!errorBodyText.isNullOrBlank()) {
+                            JSONObject(errorBodyText).optString("erro").takeIf { it.isNotBlank() }
+                        } else null
+                    } catch (e: Exception) {
+                        null
+                    } ?: "Erro na requisição (HTTP ${response.code()})"
+
+                    throw RuntimeException(message)
                 }
             } catch (err: Exception) {
                 Log.e("LOGIN", "Erro na requisição", err)

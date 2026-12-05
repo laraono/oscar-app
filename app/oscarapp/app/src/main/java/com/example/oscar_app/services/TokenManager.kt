@@ -18,6 +18,13 @@ class TokenManager(context: Context) {
         prefs.edit().remove("token").apply()
     }
 
+    fun limparVotos() {
+        prefs.edit().remove("filmeId").apply()
+        prefs.edit().remove("filmeNome").apply()
+        prefs.edit().remove("diretorId").apply()
+        prefs.edit().remove("diretorNome").apply()
+        prefs.edit().remove("jaVotou").apply()
+    }
 
     // armazena voto
     fun salvarVotoFilme(filmeId: String?, filmeNome: String?) {
@@ -34,6 +41,12 @@ class TokenManager(context: Context) {
             .apply()
     }
 
+    fun jaVotou(){
+        prefs.edit().putString("jaVotou", "sim")
+            .apply()
+    }
+
+    fun lerJaVotou(): String? = prefs.getString("jaVotou", null)
     fun lerDiretorId(): String? = prefs.getString("diretorId", null)
     fun lerFilmeId(): String? = prefs.getString("filmeId", null)
     fun lerDiretorNome(): String? = prefs.getString("diretorNome", null)
