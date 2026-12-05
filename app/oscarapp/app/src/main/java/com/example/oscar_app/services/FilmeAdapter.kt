@@ -1,6 +1,11 @@
 package com.example.oscar_app.services
 
+import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import com.google.android.material.card.MaterialCardView
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,8 +26,18 @@ class FilmeAdapter(
 ) : RecyclerView.Adapter<FilmeAdapter.FilmeViewHolder>() {
 
     private var selectedPosition = -1
+    private var bloqueado = false
+    private var votadoId: String? = null
+
+    fun bloquear(filmeVotadoId: String?) {
+        bloqueado = true
+        votadoId = filmeVotadoId
+        notifyDataSetChanged()
+    }
 
     class FilmeViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val card = itemView as MaterialCardView
+        val corOriginal: ColorStateList = card.cardBackgroundColor
         val imgBtn: ImageButton = itemView.findViewById(R.id.imgBtn)
         val semFoto: TextView = itemView.findViewById(R.id.semFoto)
         val nome: TextView = itemView.findViewById(R.id.nome)
@@ -74,6 +89,34 @@ class FilmeAdapter(
             holder.semFoto.visibility = View.VISIBLE
         }
 
+        if (bloqueado) {
+            val foiVotado = filme.id.toString() == votadoId
+            if (foiVotado) {
+                holder.card.setCardBackgroundColor(Color.parseColor(COR_VOTADO))
+                holder.card.strokeColor = Color.parseColor(COR_BORDA_VOTADO)
+                holder.card.strokeWidth = (2 * holder.card.resources.displayMetrics.density).toInt()
+                holder.card.alpha = 1f
+                holder.imgBtn.clearColorFilter()
+            } else {
+                holder.card.setCardBackgroundColor(Color.parseColor(COR_BLOQUEADO))
+                holder.card.strokeWidth = 0
+                holder.card.alpha = 0.6f
+                holder.imgBtn.colorFilter = FILTRO_CINZA // foto em cinza
+            }
+
+            holder.imgBtn.setOnClickListener(true)
+            holder.imgBtn.isClickable = true
+            holder.itemView.setOnClickListener(true)
+            holder.itemView.isClickable = true
+            return
+        }
+
+        holder.card.setCardBackgroundColor(holder.corOriginal)
+        holder.card.strokeWidth = 0
+        holder.card.alpha = 1f
+        holder.imgBtn.clearColorFilter()
+        holder.imgBtn.isClickable = true
+
         holder.imgBtn.setOnClickListener {
             val oldPosition = selectedPosition
             selectedPosition = holder.bindingAdapterPosition
@@ -90,4 +133,11 @@ class FilmeAdapter(
     }
 
     override fun getItemCount(): Int = filmes.size
+
+    companion object {
+        private const val COR_BLOQUEADO = "#E4E4E4"
+        private const val COR_VOTADO = "#E8F5E9"
+        private const val COR_BORDA_VOTADO = "#2E7D32"
+        private val FILTRO_CINZA = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+    }
 }
