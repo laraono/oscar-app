@@ -32,6 +32,10 @@ class MenuActivity : AppCompatActivity() {
         }
         tokenManager = TokenManager(this)
 
+        val tokenTextView = findViewById<android.widget.TextView>(R.id.tokenTextView)
+        val token = tokenManager.ler()
+        tokenTextView.text = if (!token.isNullOrBlank()) "Seu token de votação: $token" else "Token não encontrado"
+
         findViewById<Button>(R.id.FilmeBtn).setOnClickListener {
             startActivity(Intent(this, FilmeActivity::class.java))
         }

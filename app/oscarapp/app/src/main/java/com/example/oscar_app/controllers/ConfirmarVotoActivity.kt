@@ -25,6 +25,7 @@ class ConfirmarVotoActivity : AppCompatActivity() {
     private lateinit var tvFilme: TextView
     private lateinit var tvSucesso: TextView
     private lateinit var tvFalha: TextView
+    private lateinit var editToken: android.widget.EditText
     private lateinit var btnConfirmar: Button
     private lateinit var btnVoltar: Button
 
@@ -46,6 +47,7 @@ class ConfirmarVotoActivity : AppCompatActivity() {
         tokenManager = TokenManager(this)
         tvDiretor = findViewById(R.id.diretor)
         tvFilme = findViewById(R.id.filme)
+        editToken = findViewById(R.id.editToken)
         tvSucesso = findViewById(R.id.sucesso)
         tvFalha = findViewById(R.id.falha)
         btnConfirmar = findViewById(R.id.button3)
@@ -81,9 +83,21 @@ class ConfirmarVotoActivity : AppCompatActivity() {
     }
 
     private fun confirmar() {
-        val token = tokenManager.ler()
-        if (token.isNullOrBlank()) {
-            Toast.makeText(this, "Token não encontrado", Toast.LENGTH_SHORT).show()
+        val tokenDigitado = editToken.text.toString()
+        val tokenNoSistema = tokenManager.ler()
+
+        if (tokenDigitado.isBlank()) {
+            Toast.makeText(this, "Por favor, digite o Token", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (tokenNoSistema.isNullOrBlank()) {
+            Toast.makeText(this, "Erro interno: Token de sessão não encontrado.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (tokenDigitado != tokenNoSistema) {
+            Toast.makeText(this, "O Token digitado é inválido.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -99,7 +113,7 @@ class ConfirmarVotoActivity : AppCompatActivity() {
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val response = RetrofitClient.voteApi.votar(
-                            token = token,
+                            token = tokenDigitado,
                             votoModel = VotoModel(diretorId, filmeId)
                         )
                         withContext(Dispatchers.Main) {

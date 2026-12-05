@@ -104,9 +104,9 @@ class FilmeAdapter(
                 holder.imgBtn.colorFilter = FILTRO_CINZA // foto em cinza
             }
 
-            holder.imgBtn.setOnClickListener(true)
+            holder.imgBtn.setOnClickListener { onMovieClick(filme) }
             holder.imgBtn.isClickable = true
-            holder.itemView.setOnClickListener(true)
+            holder.itemView.setOnClickListener { onMovieClick(filme) }
             holder.itemView.isClickable = true
             return
         }

@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -13,12 +15,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.example.oscar_app.R
 import com.example.oscar_app.data.RetrofitClient
 import com.example.oscar_app.models.Diretor
-import com.example.oscar_app.services.DiretorAdapter
 import com.example.oscar_app.services.TokenManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,8 +26,7 @@ import kotlinx.coroutines.withContext
 class DiretorActivity : AppCompatActivity() {
     private var diretores = ArrayList<Diretor>()
     private lateinit var progressBar: ProgressBar
-    private lateinit var diretoresRecyclerView: RecyclerView
-    private lateinit var diretorAdapter: DiretorAdapter
+    private lateinit var diretoresRadioGroup: RadioGroup
 
     private var selectedDiretorId: String? = null
     private var selectedDiretorName: String? = null
@@ -48,18 +46,11 @@ class DiretorActivity : AppCompatActivity() {
         }
 
         progressBar = findViewById(R.id.progressBar2)
-        diretoresRecyclerView = findViewById(R.id.diretores)
+        diretoresRadioGroup = findViewById(R.id.diretoresRadioGroup)
         btnConfirmar = findViewById(R.id.btnConfirmar)
         btnVoltar = findViewById(R.id.btnVoltar)
 
         tokenManager = TokenManager(this)
-
-        diretoresRecyclerView.layoutManager = LinearLayoutManager(this)
-        diretorAdapter = DiretorAdapter(diretores) { clickedDiretor ->
-            selectedDiretorId = clickedDiretor.id
-            selectedDiretorName = clickedDiretor.nome
-        }
-        diretoresRecyclerView.adapter = diretorAdapter
 
         carregarDiretores()
 
@@ -67,14 +58,22 @@ class DiretorActivity : AppCompatActivity() {
             finish()
         }
 
-        if(tokenManager.lerJaVotou().equals("sim")){
+        if (tokenManager.lerJaVotou().equals("sim")) {
             btnConfirmar.isEnabled = false
             findViewById<TextView>(R.id.avisoVotou).visibility = View.VISIBLE
-            diretorAdapter.bloquear(tokenManager.lerDiretorId())
         }
 
         btnConfirmar.setOnClickListener {
             confirmarEVotar()
+        }
+        
+        diretoresRadioGroup.setOnCheckedChangeListener { group, checkedId ->
+            val radioButton = group.findViewById<RadioButton>(checkedId)
+            val diretor = radioButton?.tag as? Diretor
+            if (diretor != null) {
+                selectedDiretorId = diretor.id
+                selectedDiretorName = diretor.nome
+            }
         }
     }
 
@@ -88,7 +87,7 @@ class DiretorActivity : AppCompatActivity() {
                     if (response.isSuccessful && response.body() != null) {
                         diretores.clear()
                         diretores.addAll(response.body()!!)
-                        diretorAdapter.notifyDataSetChanged()
+                        popularRadioGroup()
                     } else {
                         Toast.makeText(
                             this@DiretorActivity,
@@ -106,11 +105,42 @@ class DiretorActivity : AppCompatActivity() {
             }
         }
     }
+    
+    private fun popularRadioGroup() {
+        diretoresRadioGroup.removeAllViews()
+        val jaVotou = tokenManager.lerJaVotou().equals("sim")
+        val votoSalvoId = tokenManager.lerDiretorId()
+
+        for (diretor in diretores) {
+            val radioButton = RadioButton(this)
+            radioButton.id = View.generateViewId()
+            radioButton.text = diretor.nome
+            radioButton.textSize = 18f
+            radioButton.setPadding(0, 16, 0, 16)
+            radioButton.tag = diretor
+
+            if (jaVotou) {
+                radioButton.isEnabled = false
+                if (diretor.id == votoSalvoId) {
+                    radioButton.isChecked = true
+                }
+            } else {
+                if (diretor.id == selectedDiretorId || (selectedDiretorId == null && diretor.id == votoSalvoId)) {
+                    radioButton.isChecked = true
+                    selectedDiretorId = diretor.id
+                    selectedDiretorName = diretor.nome
+                }
+            }
+
+            diretoresRadioGroup.addView(radioButton)
+        }
+    }
 
     private fun confirmarEVotar() {
-        if(tokenManager.lerJaVotou().equals("sim")){
-        Toast.makeText(this, "Você já concluiu o processo de votação.", Toast.LENGTH_SHORT).show()
-        return}
+        if (tokenManager.lerJaVotou().equals("sim")) {
+            Toast.makeText(this, "Você já concluiu o processo de votação.", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         if (selectedDiretorId.isNullOrBlank() || selectedDiretorName.isNullOrBlank()) {
             Toast.makeText(this, "Escolha um diretor", Toast.LENGTH_SHORT).show()
