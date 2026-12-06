@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 
 class MenuActivity : AppCompatActivity() {
     private lateinit var tokenManager: TokenManager
+    private var token: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,7 +34,7 @@ class MenuActivity : AppCompatActivity() {
         tokenManager = TokenManager(this)
 
         val tokenTextView = findViewById<android.widget.TextView>(R.id.tokenTextView)
-        val token = tokenManager.ler()
+        token = intent.getStringExtra("token")
         tokenTextView.text = if (!token.isNullOrBlank()) "Seu token de votação: $token" else "Token não encontrado"
 
         findViewById<Button>(R.id.FilmeBtn).setOnClickListener {
@@ -56,11 +57,9 @@ class MenuActivity : AppCompatActivity() {
     private fun logout() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val token = tokenManager.ler()
-                RetrofitClient.voteApi.logout("$token")
+                RetrofitClient.voteApi.logout(token)
 
                 withContext(Dispatchers.Main) {
-                    tokenManager.limpar()
                     tokenManager.limparVotos()
                     startActivity(Intent(this@MenuActivity, MainActivity::class.java))
                     finish()
@@ -68,7 +67,6 @@ class MenuActivity : AppCompatActivity() {
             } catch (err: Exception) {
                 Log.e("LOGOUT", "Erro no logout", err)
                 withContext(Dispatchers.Main) {
-                    tokenManager.limpar()
                     tokenManager.limparVotos()
                     startActivity(Intent(this@MenuActivity, MainActivity::class.java))
                     finish()

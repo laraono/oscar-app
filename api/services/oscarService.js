@@ -5,11 +5,17 @@ const {
 
 const URL_OSCAR = "http://200.236.3.97/";
 
-async function votar({ nome, diretor, filme }) {
+async function votar({ nome, usuarioInformado, diretor, filme }) {
 
-  if (!nome || !diretor || !filme) {
+  if (!nome || !usuarioInformado || !diretor || !filme) {
     const err = new Error("Dados do voto inválidos");
     err.status = 400;
+    throw err;
+  }
+
+  if (String(usuarioInformado).trim().toUpperCase() !== nome) {
+    const err = new Error("Token não pertence a este usuário");
+    err.status = 401;
     throw err;
   }
 

@@ -12,8 +12,12 @@ async function logar(req, res, next) {
 
 async function logout(req, res, next) {
     const token = req.headers.token
-    authService.logout(token)
-    return res.status(200).json({ message: 'Logout efetuado com sucesso' });
+    try {
+        await authService.logout(token)
+        return res.status(200).json({ message: 'Logout efetuado com sucesso' });
+    } catch (err) {
+        return next(err);
+    }
 }
 
 module.exports = { logar, logout };

@@ -6,6 +6,7 @@ async function votar(req, res, next) {
     const nome = req.usuario?.nome;
     const resultado = await oscarService.votar({
       nome,
+      usuarioInformado: dadosVoto.usuario,
       diretor: dadosVoto.diretorId,
       filme: dadosVoto.filmeId,
     });

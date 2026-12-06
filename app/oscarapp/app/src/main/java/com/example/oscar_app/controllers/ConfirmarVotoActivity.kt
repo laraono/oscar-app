@@ -70,6 +70,7 @@ class ConfirmarVotoActivity : AppCompatActivity() {
 
         if (tokenManager.lerJaVotou().equals("sim")) {
             btnConfirmar.isEnabled = false
+            editToken.isEnabled = false
             tvFalha.text = "Você já concluiu o processo de votação."
         }
 
@@ -82,22 +83,26 @@ class ConfirmarVotoActivity : AppCompatActivity() {
         }
     }
 
+    private fun mostrarResultado(titulo: String, mensagem: String) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle(titulo)
+            .setMessage(mensagem)
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
     private fun confirmar() {
         val tokenDigitado = editToken.text.toString()
-        val tokenNoSistema = tokenManager.ler()
+        val usuario = tokenManager.lerUsuario()
 
         if (tokenDigitado.isBlank()) {
             Toast.makeText(this, "Por favor, digite o Token", Toast.LENGTH_SHORT).show()
             return
         }
 
-        if (tokenNoSistema.isNullOrBlank()) {
-            Toast.makeText(this, "Erro interno: Token de sessão não encontrado.", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        if (tokenDigitado != tokenNoSistema) {
-            Toast.makeText(this, "O Token digitado é inválido.", Toast.LENGTH_SHORT).show()
+        if (usuario.isNullOrBlank()) {
+            Toast.makeText(this, "Erro interno: usuário não encontrado. Faça login novamente.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -113,17 +118,23 @@ class ConfirmarVotoActivity : AppCompatActivity() {
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val response = RetrofitClient.voteApi.votar(
-                            token = tokenDigitado,
-                            votoModel = VotoModel(diretorId, filmeId)
+                            token = tokenDigitado.trim(),
+                            votoModel = VotoModel(usuario, diretorId, filmeId)
                         )
                         withContext(Dispatchers.Main) {
                             if (response.isSuccessful) {
                                 tvSucesso.text = "Voto confirmado com sucesso!"
                                 tvFalha.text = ""
                                 tokenManager.jaVotou()
+                                btnConfirmar.isEnabled = false
+                                editToken.isEnabled = false
+                                mostrarResultado("Sucesso", "Voto confirmado com sucesso!")
                             } else {
                                 val errorBodyText = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
-                                val error = JSONObject(errorBodyText).optString("erro")
+                                val error = errorBodyText
+                                    ?.let { JSONObject(it).optString("erro") }
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: "HTTP ${response.code()}"
                                 throw RuntimeException(error)
                             }
                         }
@@ -131,6 +142,7 @@ class ConfirmarVotoActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) {
                             tvFalha.text = "Erro ao confirmar voto: ${e.message}"
                             tvSucesso.text = ""
+                            mostrarResultado("Falha", "Erro ao confirmar voto: ${e.message}")
                         }
                     }
                 }

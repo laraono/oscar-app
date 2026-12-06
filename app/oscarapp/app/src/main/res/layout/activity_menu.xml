@@ -60,7 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginBottom="16dp"
-            android:text="Votar em Filmes"
+            android:text="Votar Filme"
             android:textSize="16sp" />
 
         <Button
@@ -68,7 +68,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginBottom="16dp"
-            android:text="Ver Diretores"
+            android:text="Votar Diretor"
             android:textSize="16sp" />
 
         <Button
@@ -84,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:backgroundTint="#D32F2F"
-            android:text="Sair da Conta"
+            android:text="Sair"
             android:textSize="16sp" />
     </LinearLayout>
 

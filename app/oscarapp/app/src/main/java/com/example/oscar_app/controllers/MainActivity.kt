@@ -47,11 +47,6 @@ class MainActivity : AppCompatActivity() {
 
         progressBar.visibility = View.GONE
 
-        if (!tokenManager.ler().isNullOrBlank()) {
-            startActivity(Intent(this, MenuActivity::class.java))
-            finish()
-        }
-
         entrar.setOnClickListener {
             login()
         }
@@ -72,16 +67,23 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val response = RetrofitClient.voteApi.login(loginModel)
-                val token = response.body()?.token.toString()
+                val token = response.body()?.token
 
-                if (response.isSuccessful && token != null) {
+                if (response.isSuccessful && !token.isNullOrBlank()) {
                     // 200 = usuário já votou e 404 = ainda não
-                    val responseVoto = RetrofitClient.voteApi.getVotar(token)
-                    val voto = if (responseVoto.isSuccessful) responseVoto.body() else null
+                    val voto = try {
+                        val responseVoto = RetrofitClient.voteApi.getVotar(token)
+                        if (responseVoto.isSuccessful) responseVoto.body() else null
+                    } catch (e: Exception) {
+                        Log.e("LOGIN", "Falha ao consultar voto", e)
+                        null
+                    }
 
                     withContext(Dispatchers.Main) {
                         hideLoading()
-                        tokenManager.salvar(token)
+
+                        tokenManager.limparVotos()
+                        tokenManager.salvarUsuario(userText)
 
                         val filme = voto?.filme
                         val diretor = voto?.diretor
@@ -91,7 +93,10 @@ class MainActivity : AppCompatActivity() {
                             tokenManager.jaVotou()
                         }
 
-                        startActivity(Intent(this@MainActivity, MenuActivity::class.java))
+                        startActivity(
+                            Intent(this@MainActivity, MenuActivity::class.java)
+                                .putExtra("token", token)
+                        )
                         finish()
                     }
                 } else {

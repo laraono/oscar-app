@@ -27,6 +27,6 @@ interface VotarAPI {
     ): Response<VotoConsultaModel>
 
     @POST("auth/logout")
-    suspend fun logout(@Header("token") token: String?): Response<String>
+    suspend fun logout(@Header("token") token: String?): Response<Unit>
 
 }

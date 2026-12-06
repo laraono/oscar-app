@@ -13,6 +13,12 @@ async function gerarTokenUnico() {
 }
 
 async function logar(nomeEnviado, senhaEnviada) {
+  if (!String(nomeEnviado || '').trim() || !String(senhaEnviada || '')) {
+    const err = new Error('Login e senha são obrigatórios');
+    err.status = 400;
+    throw err;
+  }
+
   const user = await repo.buscarUsuario(String(nomeEnviado || '').trim().toUpperCase());
 
   if (!user || user.senha !== String(senhaEnviada || '')) {
